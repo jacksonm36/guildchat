@@ -1,0 +1,29 @@
+{
+  "name": "@repo/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth-service": "./src/auth-service.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "echo ok",
+    "seed:admin": "tsx src/seed-admin.ts",
+    "verify:e2e": "tsx src/verify-e2e-security.ts"
+  },
+  "dependencies": {
+    "@repo/crypto": "workspace:*",
+    "@repo/db": "workspace:*",
+    "@repo/permissions": "workspace:*",
+    "@repo/shared": "workspace:*",
+    "argon2": "^0.43.0",
+    "livekit-server-sdk": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  }
+}

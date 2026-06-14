@@ -1,0 +1,29 @@
+{
+  "name": "discord-alternative",
+  "private": true,
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "db:generate": "pnpm --filter @repo/db generate",
+    "db:check": "pnpm --filter @repo/db check",
+    "db:setup": "pnpm db:generate && pnpm db:migrate && pnpm db:seed",
+    "db:migrate": "pnpm --filter @repo/db migrate",
+    "db:migrate:dev": "pnpm --filter @repo/db migrate:dev",
+    "db:push": "pnpm --filter @repo/db push",
+    "db:seed": "pnpm --filter @repo/server seed:admin",
+    "db:studio": "pnpm --filter @repo/db studio",
+    "deploy": "bash scripts/deploy.sh guildchat dev",
+    "deploy:prod": "bash scripts/deploy.sh guildchat prod",
+    "sync": "bash scripts/sync.sh guildchat"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

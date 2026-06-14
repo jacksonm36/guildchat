@@ -1,0 +1,16 @@
+export {
+  accountIdentityDeviceId,
+  sessionDeviceId,
+  ACCOUNT_E2E_DEVICE_ID,
+  loadStoredIdentity,
+  saveStoredIdentity,
+  clearAccountIdentity,
+  clearSessionIdentity,
+  clearStoredIdentity,
+  clearLegacyStoredIdentity,
+  pinPublicKey,
+  verifyPinnedPublicKey,
+  registerChannelKeyMemoryGuard,
+  type StoredIdentity,
+  type PinnedPublicKeys,
+} from "./e2e-device-vault";

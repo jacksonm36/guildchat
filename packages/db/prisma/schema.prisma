@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username     String   @unique @db.VarChar(32)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash")
+  avatarKey    String?  @map("avatar_key")
+  totpSecret   String?  @map("totp_secret")
+  totpEnabled  Boolean  @default(false) @map("totp_enabled")
+  isAdmin      Boolean  @default(false) @map("is_admin")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  e2eAccountPublicKey    String?   @map("e2e_account_public_key")
+  e2eAccountPrivateKey   String?   @map("e2e_account_private_key")
+  e2eAccountFingerprint  String?   @map("e2e_account_fingerprint") @db.VarChar(64)
+  e2eAccountUpdatedAt    DateTime? @map("e2e_account_updated_at") @db.Timestamptz(6)
+
+  sessions     Session[]
+  identityKeys UserIdentityKey[]
+  ownedGuilds  Guild[]
+  guildMembers GuildMember[]
+  messages     Message[]
+  auditLogs    AuditLog[]
+  channelKeys  ChannelKeyBundle[]
+
+  @@map("users")
+}
+
+model Session {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  tokenHash    String   @unique @map("token_hash")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(6)
+  ip           String?  @db.VarChar(45)
+  userAgent    String?  @map("user_agent")
+  browserName  String?  @map("browser_name") @db.VarChar(64)
+  osName       String?  @map("os_name") @db.VarChar(64)
+  country      String?  @db.VarChar(8)
+  lastActiveAt DateTime @default(now()) @map("last_active_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  e2eFingerprint String? @map("e2e_fingerprint") @db.VarChar(64)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model UserIdentityKey {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  deviceId  String    @map("device_id") @db.VarChar(64)
+  publicKey String    @map("public_key")
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId])
+  @@map("user_identity_keys")
+}
+
+model Guild {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @db.VarChar(100)
+  iconKey   String?  @map("icon_key")
+  ownerId   String   @map("owner_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner    User          @relation(fields: [ownerId], references: [id])
+  channels Channel[]
+  roles    Role[]
+  members  GuildMember[]
+
+  e2eCustodianPublicKey  String? @map("e2e_custodian_public_key")
+  e2eCustodianPrivateKey String? @map("e2e_custodian_private_key")
+
+  @@map("guilds")
+}
+
+model Role {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guildId     String   @map("guild_id") @db.Uuid
+  name        String   @db.VarChar(100)
+  color       Int      @default(0)
+  permissions BigInt   @default(0)
+  position    Int      @default(0)
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  guild       Guild             @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  memberRoles GuildMemberRole[]
+
+  @@unique([guildId, name])
+  @@map("roles")
+}
+
+model GuildMember {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guildId  String   @map("guild_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  nickname String?  @db.VarChar(32)
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  guild Guild             @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roles GuildMemberRole[]
+
+  @@unique([guildId, userId])
+  @@map("guild_members")
+}
+
+model GuildMemberRole {
+  memberId String @map("member_id") @db.Uuid
+  roleId   String @map("role_id") @db.Uuid
+
+  member GuildMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role   Role        @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([memberId, roleId])
+  @@map("guild_member_roles")
+}
+
+model Channel {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  guildId    String   @map("guild_id") @db.Uuid
+  type       String   @default("text") @db.VarChar(20)
+  name       String   @db.VarChar(100)
+  topic      String?  @db.VarChar(1024)
+  position   BigInt   @default(0)
+  parentId   String?  @map("parent_id") @db.Uuid
+  e2eEnabled Boolean  @default(false) @map("e2e_enabled")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  guild      Guild                        @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  parent     Channel?                     @relation("ChannelHierarchy", fields: [parentId], references: [id])
+  children   Channel[]                    @relation("ChannelHierarchy")
+  messages   Message[]
+  overwrites ChannelPermissionOverwrite[]
+  keyBundles ChannelKeyBundle[]
+  custodianBundle ChannelCustodianBundle?
+
+  @@map("channels")
+}
+
+model ChannelCustodianBundle {
+  channelId  String   @id @map("channel_id") @db.Uuid
+  wrappedKey String   @map("wrapped_key")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@map("channel_custodian_bundles")
+}
+
+model ChannelKeyBundle {
+  channelId  String   @map("channel_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  deviceId   String   @map("device_id") @db.VarChar(36)
+  wrappedKey String   @map("wrapped_key")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, userId, deviceId])
+  @@map("channel_key_bundles")
+}
+
+model ChannelPermissionOverwrite {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channelId  String @map("channel_id") @db.Uuid
+  targetId   String @map("target_id") @db.Uuid
+  targetType String @map("target_type") @db.VarChar(16)
+  allow      BigInt @default(0)
+  deny       BigInt @default(0)
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, targetId, targetType])
+  @@map("channel_permission_overwrites")
+}
+
+model Message {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channelId         String    @map("channel_id") @db.Uuid
+  authorId          String    @map("author_id") @db.Uuid
+  content           String?
+  ciphertext        String?
+  encryptionVersion String?   @map("encryption_version") @db.VarChar(16)
+  editedAt          DateTime? @map("edited_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author  User    @relation(fields: [authorId], references: [id])
+
+  @@map("messages")
+}
+
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(64)
+  targetType String?  @map("target_type") @db.VarChar(32)
+  targetId   String?  @map("target_id") @db.Uuid
+  metadata   String?
+  ip         String?  @db.VarChar(45)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@map("audit_log")
+}

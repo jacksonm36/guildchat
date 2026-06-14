@@ -1,0 +1,27 @@
+# Static Traefik config — copied to /etc/traefik/traefik.yml by scripts/setup-https.sh
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+entryPoints:
+  websecure:
+    address: ":443"
+    transport:
+      respondingTimeouts:
+        readTimeout: 0
+        idleTimeout: 3600s
+  livekit:
+    address: ":7443"
+    transport:
+      respondingTimeouts:
+        readTimeout: 0
+        idleTimeout: 3600s
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+log:
+  level: INFO

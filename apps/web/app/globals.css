@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --discord-bg-primary: #313338;
+  --discord-bg-secondary: #2b2d31;
+  --discord-bg-tertiary: #1e1f22;
+  --discord-bg-chat: #313338;
+  --discord-bg-input: #383a40;
+  --discord-text-muted: #949ba4;
+  --discord-text-normal: #dbdee1;
+  --discord-blurple: #5865f2;
+  --discord-green: #23a559;
+  --discord-danger: #da373c;
+}
+
+body {
+  background: var(--discord-bg-tertiary);
+  color: var(--discord-text-normal);
+}
+
+.discord-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #1a1b1e transparent;
+}
+
+.discord-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.discord-scroll::-webkit-scrollbar-thumb {
+  background: #1a1b1e;
+  border-radius: 4px;
+}
+
+.lk-room-container,
+.lk-video-conference {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+}
+
+.lk-room-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.mirror {
+  transform: scaleX(-1);
+}
+
+.lk-control-bar {
+  background: #2b2d31 !important;
+}

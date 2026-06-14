@@ -1,0 +1,72 @@
+# Dynamic routes — TLS + reverse proxy for web, gateway WebSocket, and LiveKit WSS.
+
+tls:
+  certificates:
+    - certFile: /etc/guildchat/tls/cert.pem
+      keyFile: /etc/guildchat/tls/key.pem
+
+http:
+  serversTransports:
+    gateway-transport:
+      forwardingTimeouts:
+        dialTimeout: 30s
+        responseHeaderTimeout: 0s
+        idleConnTimeout: 86400s
+    web-transport:
+      forwardingTimeouts:
+        dialTimeout: 30s
+        responseHeaderTimeout: 0s
+        idleConnTimeout: 86400s
+
+  middlewares:
+    web-forwarded:
+      headers:
+        customRequestHeaders:
+          X-Forwarded-Proto: "https"
+
+  routers:
+    guildchat-gateway:
+      rule: "PathPrefix(`/gateway`)"
+      entryPoints:
+        - websecure
+      service: guildchat-gateway
+      priority: 100
+      tls: {}
+
+    guildchat-web:
+      rule: "PathPrefix(`/`)"
+      entryPoints:
+        - websecure
+      service: guildchat-web
+      middlewares:
+        - web-forwarded
+      priority: 1
+      tls: {}
+
+    guildchat-livekit:
+      rule: "PathPrefix(`/`)"
+      entryPoints:
+        - livekit
+      service: guildchat-livekit
+      tls: {}
+
+  services:
+    guildchat-gateway:
+      loadBalancer:
+        serversTransport: gateway-transport
+        passHostHeader: true
+        servers:
+          - url: "http://127.0.0.1:4000"
+
+    guildchat-web:
+      loadBalancer:
+        serversTransport: web-transport
+        passHostHeader: true
+        servers:
+          - url: "http://127.0.0.1:3000"
+
+    guildchat-livekit:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://127.0.0.1:7880"
